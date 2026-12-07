@@ -19,3 +19,9 @@ opencode/service.json
 
 # Shell secrets (API keys live here)
 fish/fish_variables
+
+# Local backup from sync-models.py
+opencode/opencode.jsonc.bak
+
+# Python bytecode from local tooling
+opencode/__pycache__/

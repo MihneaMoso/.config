@@ -64,6 +64,44 @@ starting OpenCode. CrowLLM's catalogue separates models by key group — with a
 `~/.config/fish/fish_variables` is Git-ignored; keep shell secrets there or in
 session-only env vars, never in tracked files.
 
+## Refreshing the model list from providers
+
+`sync-models.py` is a manual tool — no daemon, watcher, or automatic sync.
+
+```bash
+cd ~/.config/opencode
+python3 sync-models.py            # dry run: report what would change
+python3 sync-models.py --apply    # write it, saving opencode.jsonc.bak first
+```
+
+It discovers every custom provider in this config (any provider with a
+`baseURL`), reads its key from `{env:...}` (process env first, then a fish
+variable), fetches `<baseURL>/models` or `<baseURL>/v1/models`, and then edits
+only each provider's `models` object:
+
+- removes model IDs that no longer exist upstream (e.g. Cent AI's retired
+  `hy4-flash:free`);
+- keeps surviving entries untouched (names, families, capabilities, limits);
+- adds newly available upstream models that match a pattern;
+- reports new models with no matching pattern so you can opt in.
+
+If a provider cannot be fetched (missing key, network error, non-200, empty
+catalogue), that provider is skipped and its models are **not** pruned.
+
+Patterns live in `model-patterns.json`, one array of glob patterns per provider
+(`fnmatch` syntax, `*` = all). It was seeded from the curated models that
+existed when the script was created. Examples:
+
+```json
+"respan":  ["claude-opus-*", "gpt-6*", "gemini-4-*"],
+"centai":  ["*"],
+"crowllm": ["deepseek-*", "*:free"]
+```
+
+An empty array prunes dead models but adds nothing. Both `sync-models.py` and
+`model-patterns.json` are synced by Git, so this works on the laptop too — each
+machine still needs its own API keys exported.
+
 ## Files that stay local
 
 - `service.json` — machine-generated service password/route state. It is not
